@@ -1,0 +1,40 @@
+{
+  "foods": [
+    {
+      "id": "matcha_dango",
+      "name": "三色花见团子",
+      "category": "日式甜点",
+      "description": "粉白绿软糯团子串，香甜弹牙！",
+      "satietyGain": 16,
+      "initialStock": 10,
+      "eatDuration": 2.6,
+      "eatStyle": "skewer",
+      "motionProfile": "crunch",
+      "particles": "leaves",
+      "accentColor": "#5E9E66",
+      "tintColor": "#EAF6EC",
+      "eatLines": [
+        "粉白绿三色团子软乎乎的，抹茶味好清香呀！",
+        "一口一颗软糯团子，感觉春天来啦～"
+      ]
+    },
+    {
+      "id": "mango_pomelo",
+      "name": "杨枝甘露",
+      "category": "人气饮品",
+      "description": "香甜芒果配清爽西柚粒，冰凉解渴！",
+      "satietyGain": 18,
+      "initialStock": 10,
+      "eatDuration": 2.7,
+      "eatStyle": "drink",
+      "motionProfile": "straw_sip",
+      "particles": "bubbles",
+      "accentColor": "#E29526",
+      "tintColor": "#FFF5DF",
+      "eatLines": [
+        "咕噜咕噜……满口芒果果肉和西米露太满足啦！",
+        "酸甜清爽的杨枝甘露，喝完干劲满满！"
+      ]
+    }
+  ]
+}
