@@ -682,74 +682,91 @@ namespace SuiGuang
             g.Restore(st);
         }
 
-        private static void DrawNoodles(Graphics g, float p, double age, float op, bool animated)
+        private static void DrawNoodles(Graphics g, float p, double age, float opacity, bool animated)
         {
-            float eatFade = animated && p > .86f ? 1f - ChibiMotion.Ease((p - .86f) / .12f) : 1f;
-            float a = op * eatFade;
-            if (a <= .01f) return;
-
-            // Blue-and-white ceramic ramen bowl
+            // The rim and foot stay at the animation's existing mouth and palm anchors.
+            RectangleF opening = new RectangleF(-21f, -8f, 42f, 15f);
+            if (!animated) DrawRamenIconDetails(g, opacity);
             using (GraphicsPath bowl = new GraphicsPath())
+            using (SolidBrush foot = new SolidBrush(Color.FromArgb(A(opacity), 115, 154, 186)))
+            using (LinearGradientBrush porcelain = new LinearGradientBrush(new RectangleF(-22, -1, 44, 22),
+                Color.FromArgb(A(opacity), 251, 249, 240), Color.FromArgb(A(opacity), 168, 200, 223), LinearGradientMode.Vertical))
+            using (Pen glaze = new Pen(Color.FromArgb(A(opacity), 73, 126, 174), 1.65f))
+            using (Pen outline = new Pen(Color.FromArgb(A(opacity), 50, 79, 110), 1.25f))
+            using (Pen highlight = new Pen(Color.FromArgb(A(opacity, 210), 255, 252, 240), 1.25f))
+            using (SolidBrush well = new SolidBrush(Color.FromArgb(A(opacity), 162, 109, 72)))
             {
-                bowl.AddArc(-20, -2, 40, 22, 0, 180);
+                bowl.AddBezier(-21, 0, -19.5f, 12, -12, 18.5f, 0, 18.5f);
+                bowl.AddBezier(0, 18.5f, 12, 18.5f, 19.5f, 12, 21, 0);
                 bowl.CloseFigure();
-                using (LinearGradientBrush ceramic = new LinearGradientBrush(new RectangleF(-20, -2, 40, 22),
-                    Color.FromArgb(A(a), 248, 251, 255), Color.FromArgb(A(a), 204, 224, 246), LinearGradientMode.Vertical))
-                using (Pen rim = new Pen(Color.FromArgb(A(a), 66, 108, 162), 1.45f))
-                using (Pen stripe = new Pen(Color.FromArgb(A(a), 86, 138, 198), 2.0f))
+                g.FillEllipse(foot, -9, 16, 18, 5);
+                g.DrawArc(outline, -9, 16, 18, 5, 0, 180);
+                g.FillPath(porcelain, bowl);
+                g.DrawPath(outline, bowl);
+                g.DrawBezier(glaze, -16.5f, 9, -8, 16, 8, 16, 16.5f, 9);
+                g.DrawBezier(highlight, -12, 9, -9, 11, -5, 12, -2, 12);
+
+                g.FillEllipse(well, opening);
+                float soup = animated ? ChibiMotion.Ease((p - .55f) / .20f) : 0f;
+                RectangleF surface = new RectangleF(-18.8f + 5f * soup, -6.4f + 5.2f * soup,
+                    37.6f - 10f * soup, 11.1f - 3.8f * soup);
+                using (LinearGradientBrush broth = new LinearGradientBrush(surface,
+                    Color.FromArgb(A(opacity), 187, 99, 43), Color.FromArgb(A(opacity), 245, 170, 79), LinearGradientMode.Vertical))
+                    g.FillEllipse(broth, surface);
+
+                float noodles = animated ? 1f - ChibiMotion.Ease((p - .24f) / .29f) : 1f;
+                float toppings = animated ? 1f - ChibiMotion.Ease((p - .41f) / .13f) : 1f;
+                DrawRamenToppings(g, opacity * noodles, opacity * toppings);
+                g.DrawEllipse(outline, opening);
+                g.DrawArc(highlight, -20, -7, 40, 13, 10, 160);
+            }
+
+            // Fade steam as the bowl lifts, keeping the sipping face unobstructed.
+            if (animated) DrawSteamWisps(g, age, opacity * .48f * (1f - ChibiMotion.Ease((p - .40f) / .15f)), 0f, -12f, 2);
+        }
+
+        private static void DrawRamenIconDetails(Graphics g, float opacity)
+        {
+            using (Pen stick = new Pen(Color.FromArgb(A(opacity), 127, 74, 50), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (Pen steam = new Pen(Color.FromArgb(A(opacity, 200), 137, 112, 96), 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawLine(stick, 4.5f, 0, 22, -21);
+                g.DrawLine(stick, 7.5f, 1, 25, -17.5f);
+                g.DrawBezier(steam, -12, -10, -18, -14, -8, -16, -13, -21);
+                g.DrawBezier(steam, -5, -11, -10, -15, -1, -17, -5, -23);
+            }
+        }
+
+        private static void DrawRamenToppings(Graphics g, float noodles, float toppings)
+        {
+            if (noodles > .01f)
+            {
+                using (Pen strand = new Pen(Color.FromArgb(A(noodles), 255, 221, 131), 1.25f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 {
-                    g.FillPath(ceramic, bowl);
-                    g.DrawArc(stripe, -17, 2, 34, 12, 12, 156);
-                    g.DrawPath(rim, bowl);
-                    // Bowl foot ring
-                    g.FillRectangle(ceramic, -8, 18, 16, 3.5f);
-                    g.DrawRectangle(rim, -8, 18, 16, 3.5f);
+                    g.DrawBezier(strand, -12, 1.5f, -9, -3, -1, 4.5f, 9, 1);
+                    g.DrawBezier(strand, -8, 3, -3, -.5f, 2, 5.2f, 12, 2);
+                    g.DrawBezier(strand, -6, -2.4f, -2, -4.5f, 2, 1.7f, 7, -1.5f);
                 }
             }
 
-            // Broth & toppings (broth drops slightly after sipping!)
-            float brothDrop = animated && p > .60f ? 2.5f * ChibiMotion.Ease((p - .60f) / .24f) : 0f;
-            using (SolidBrush broth = new SolidBrush(Color.FromArgb(A(a), 242, 182, 82)))
-            using (Pen bowlLip = new Pen(Color.FromArgb(A(a), 66, 108, 162), 1.35f))
+            if (toppings <= .01f) return;
+            using (SolidBrush nori = new SolidBrush(Color.FromArgb(A(toppings), 46, 83, 63)))
+            using (SolidBrush pork = new SolidBrush(Color.FromArgb(A(toppings), 158, 82, 52)))
+            using (Pen fat = new Pen(Color.FromArgb(A(toppings), 242, 181, 131), .95f))
+            using (SolidBrush egg = new SolidBrush(Color.FromArgb(A(toppings), 255, 248, 222)))
+            using (SolidBrush yolk = new SolidBrush(Color.FromArgb(A(toppings), 237, 133, 44)))
+            using (SolidBrush green = new SolidBrush(Color.FromArgb(A(toppings), 81, 132, 74)))
             {
-                g.FillEllipse(broth, -19, -5 + brothDrop, 38, 11 - brothDrop * .5f);
-                g.DrawEllipse(bowlLip, -20, -6, 40, 12);
+                g.FillPolygon(nori, new[] { new PointF(-7, -5.2f), new PointF(-4, -10),
+                    new PointF(3, -8.8f), new PointF(2, -4.6f) });
+                g.FillEllipse(pork, -15, -4.8f, 11, 6.3f);
+                g.DrawArc(fat, -13.5f, -3.6f, 7.8f, 3.8f, 25, 275);
+                g.FillEllipse(egg, 5, -5.6f, 10.8f, 7.2f);
+                g.FillEllipse(yolk, 8, -4.3f, 5.5f, 4.4f);
+                g.FillEllipse(green, -2.5f, -.9f, 2.8f, 1.8f);
+                g.FillEllipse(green, 1, .5f, 2.8f, 1.6f);
+                g.FillEllipse(green, 1.8f, -2.9f, 2.3f, 1.6f);
             }
-
-            // Noodles inside bowl + half egg + pink swirl naruto + green onion
-            if (!animated || p < .68f)
-            {
-                using (Pen noodle = new Pen(Color.FromArgb(A(a), 255, 224, 128), 1.7f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    g.DrawBezier(noodle, -13, 0, -6, -3, 2, 2, 12, -1);
-                    g.DrawBezier(noodle, -11, 2, -2, -1, 6, 3, 13, 1);
-                }
-            }
-            if (!animated || p < .54f)
-            {
-                // Ajitama half soft-boiled egg
-                using (SolidBrush white = new SolidBrush(Color.FromArgb(A(a), 255, 252, 245)))
-                using (SolidBrush yolk = new SolidBrush(Color.FromArgb(A(a), 246, 158, 42)))
-                {
-                    g.FillEllipse(white, 4, -5, 11, 7.5f);
-                    g.FillEllipse(yolk, 7, -3.5f, 5.5f, 4.5f);
-                }
-                // Narutomaki pink-swirl fishcake
-                using (SolidBrush fish = new SolidBrush(Color.FromArgb(A(a), 255, 246, 248)))
-                using (Pen swirl = new Pen(Color.FromArgb(A(a), 244, 126, 156), 1.2f))
-                {
-                    g.FillEllipse(fish, -14, -5, 10, 7);
-                    g.DrawArc(swirl, -11.5f, -3.5f, 5, 4, 20, 260);
-                }
-            }
-            // Scallions
-            using (SolidBrush scallion = new SolidBrush(Color.FromArgb(A(a), 94, 174, 82)))
-            {
-                g.FillEllipse(scallion, -3, -3 + brothDrop, 3.2f, 2.2f);
-                g.FillEllipse(scallion, 2, 0 + brothDrop, 2.8f, 2.0f);
-            }
-
-            if (animated) DrawSteamWisps(g, age, op * (1f - .5f * p), 0f, -14f, 3);
         }
 
         private static void DrawMilkTea(Graphics g, float p, double age, float op, bool animated)

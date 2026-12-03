@@ -5,11 +5,11 @@
 
 ---
 
-## ✨ 当前版本：v1.41.1（预发行）
+## ✨ 当前版本：v1.41.2（预发行）
 
 「小小穗光」是一款轻量级 Windows 原生桌面宠物应用（C# / WinForms / GDI+，零外部运行库依赖，单文件 `.exe` 直接运行）。
 
-👉 直接体验请前往 **[v1.41.1 Release](https://github.com/SnOwdoWn2025/Little_GrainGlow/releases/tag/v1.41.1)** 下载 `Little_GrainGlow_v1.41.1.exe`（Windows 10 / 11）。
+👉 直接体验请前往 **[v1.41.2 Release](https://github.com/SnOwdoWn2025/Little_GrainGlow/releases/tag/v1.41.2)** 下载 `Little_GrainGlow_v1.41.2.exe`（Windows 10 / 11）。
 
 ---
 

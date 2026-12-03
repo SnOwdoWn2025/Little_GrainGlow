@@ -240,7 +240,7 @@ namespace SuiGuang
                 g.Restore(portraitClip);
 
                 // Subtle version chip on top-right of banner
-                string ver = "v1.41.1";
+                string ver = "v1.41.2";
                 int verW = TextRenderer.MeasureText(g, ver, theme.Small, Size.Empty,
                     TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + theme.Px(12);
                 Rectangle verPill = new Rectangle(left + width - verW - theme.Px(10), theme.Px(12), verW, theme.Px(18));
