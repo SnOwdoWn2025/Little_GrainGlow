@@ -632,13 +632,12 @@ namespace SuiGuang
             float quiver = (float)Math.Sin(age * 36.0) * Math.Max(rumble1, rumble2);
             float sigh = Pulse(age, .85, .95);
             motion.Lift = -1.6f * env;
-            motion.StretchX += (.024f + .012f * sigh) * env;
-            motion.StretchY -= (.034f + .016f * sigh) * env;
-            motion.Tilt = (4.2f + 2.2f * (float)Math.Sin(age * 2.5) + .85f * quiver) * env;
+            motion.StretchX += (.012f + .009f * sigh) * env;
+            motion.StretchY -= (.018f + .011f * sigh) * env;
+            motion.Tilt = (1.8f + 1.1f * (float)Math.Sin(age * 2.5) + .6f * quiver) * env;
             motion.HairMotion -= (2.8f + .9f * quiver) * env;
             motion.LookX = 0;
             motion.LookY = .32f * env;
-            motion.FaceBlink = Math.Max(motion.FaceBlink, .34f * env);
             motion.ShyBlush = .32f * env;
         }
 
@@ -647,18 +646,15 @@ namespace SuiGuang
             motion.LookX = motion.LookY = 0;
             switch (variant)
             {
-                case 1: // Eager puppy-eye reach & little hops begging for food!
+                case 1: // A hopeful bounce with both fists held near the collar.
                 {
                     float env = Envelope(age, BegReachDuration, .16, .30);
-                    float hop1 = Parabola(age, .16, .42);
-                    float hop2 = .78f * Parabola(age, .68, .42);
-                    float wave = (float)Math.Sin(age * 13.0) * env;
-                    motion.Lift = 15f * hop1 + 12f * hop2;
+                    float hop1 = Parabola(age, .23, .40);
+                    float hop2 = .62f * Parabola(age, .72, .35);
+                    motion.Lift = 11f * hop1 + 9f * hop2;
                     motion.StretchX += -.016f * (hop1 + hop2) + .026f * Pulse(age, .56, .16);
                     motion.StretchY += .024f * (hop1 + hop2) - .034f * Pulse(age, .56, .16);
                     motion.Tilt = (3.4f * (float)Math.Sin(age * 6.5)) * env;
-                    motion.HandMotion = 5.4f * wave;
-                    motion.HandLift = 3.0f * (1 - wave * wave) * env;
                     motion.HairMotion -= 3.2f * (float)Math.Sin(age * 6.5 - .5) * env;
                     motion.LookY = -.28f * env;
                     motion.ShyBlush = .52f * env;
@@ -672,10 +668,9 @@ namespace SuiGuang
                     motion.Lift = -2.0f * droop;
                     motion.StretchX += .034f * droop;
                     motion.StretchY -= .048f * droop;
-                    motion.Tilt = (5.2f * wobble + 2.4f * droop) * env;
+                    motion.Tilt = (2.4f * wobble + 1.4f * droop) * env;
                     motion.HairMotion -= 3.4f * wobble;
                     motion.LookY = .36f * env;
-                    motion.FaceBlink = Math.Max(motion.FaceBlink, .42f * env);
                     motion.ShyBlush = .36f * env;
                     break;
                 }
@@ -687,8 +682,8 @@ namespace SuiGuang
                     motion.Lift = -1.6f * env;
                     motion.StretchX += .028f * env;
                     motion.StretchY -= .038f * env;
-                    motion.Tilt = (3.8f * rubSway + .9f * rumble) * env;
-                    motion.SleeveMotion = 5.0f * (float)Math.Sin(age * 10.0) * env;
+                    motion.Tilt = 2.2f * rubSway + .55f * rumble * env;
+                    motion.SleeveMotion = 2.2f * (float)Math.Sin(age * 9.0) * env;
                     motion.HairMotion -= (2.8f * rubSway + .8f * rumble);
                     motion.LookY = -.18f * env;
                     motion.ShyBlush = .56f * env;

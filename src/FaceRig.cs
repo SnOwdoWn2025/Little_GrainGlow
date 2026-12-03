@@ -275,6 +275,22 @@ namespace SuiGuang
                         new EyeSpec { X = 146.5f, Y = 142.5f, HalfWidth = 15.8f, TopH = 12.0f, BotH = 11.2f, Slant = -.23f, GazeX = 3.0f, GazeY = 2.0f, WingSide = -1 },
                         new EyeSpec { X = 197.4f, Y = 133.7f, HalfWidth = 13.2f, TopH = 11.6f, BotH = 10.8f, Slant = -.20f, GazeX = 2.5f, GazeY = 1.9f, WingSide = 1 },
                         new PointF(177.5f, 161f), -.23f, false, SwingJaw);
+                case "hungry-idle":
+                    return Make(pixels,
+                        new EyeSpec { X = 168, Y = 163, HalfWidth = 14, TopH = 5, BotH = 8, Slant = -.42f, GazeX = 1.5f, GazeY = 1, WingSide = -1 },
+                        new EyeSpec { X = 209, Y = 152, HalfWidth = 11, TopH = 4, BotH = 8, Slant = -.18f, GazeX = 1.4f, GazeY = 1, WingSide = 1 }, mirrored);
+                case "hungry-rub":
+                    return Make(pixels,
+                        new EyeSpec { X = 154, Y = 147, HalfWidth = 14, TopH = 12, BotH = 10, Slant = -.20f, GazeX = 2, GazeY = 1, WingSide = -1 },
+                        new EyeSpec { X = 197, Y = 136, HalfWidth = 11, TopH = 11, BotH = 9, Slant = -.18f, GazeX = 2, GazeY = 1, WingSide = 1 }, mirrored);
+                case "hungry-hopeful":
+                    return Make(pixels,
+                        new EyeSpec { X = 166, Y = 141, HalfWidth = 14, TopH = 12, BotH = 10, Slant = -.16f, GazeX = 2, GazeY = 1, WingSide = -1 },
+                        new EyeSpec { X = 208, Y = 132, HalfWidth = 11, TopH = 12, BotH = 9, Slant = -.16f, GazeX = 2, GazeY = 1, WingSide = 1 }, mirrored);
+                case "hungry-droop":
+                    return Make(pixels,
+                        new EyeSpec { X = 164, Y = 158, HalfWidth = 14, TopH = 5, BotH = 8, Slant = -.38f, GazeX = 1.4f, GazeY = 1, WingSide = -1 },
+                        new EyeSpec { X = 203, Y = 148, HalfWidth = 11, TopH = 4, BotH = 8, Slant = -.20f, GazeX = 1.4f, GazeY = 1, WingSide = 1 }, mirrored);
                 case "hug-icon":
                     return new FaceRig(pixels,
                         new EyeSpec { X = 151.0f, Y = 152.5f, HalfWidth = 15.5f, TopH = 9.0f, BotH = 9.2f, Slant = -.29f, GazeX = 2.5f, GazeY = 1.8f, WingSide = -1 },

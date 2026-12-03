@@ -14,6 +14,7 @@ namespace SuiGuang
         private readonly Sprite patShy, patJoy, patCozy;
         private readonly Sprite treatCatch, treatMunch, treatStar;
         private readonly Sprite eatHandheld, eatSkewer, eatUtensil, eatBowl, eatDrink;
+        private readonly Sprite hungryIdle, hungryRub, hungryHopeful, hungryDroop;
         private readonly Dictionary<string, Sprite> customPoses = new Dictionary<string, Sprite>(StringComparer.OrdinalIgnoreCase);
         private readonly Sprite look, stretch, yawn, shy, wave, peek, peekMirrored, swing, hugIcon, seatRead, seatStudy, seatShush, seatAngry;
         private readonly NightArt night;
@@ -41,6 +42,10 @@ namespace SuiGuang
                 eatUtensil = LoadEatPose(FoodEatStyle.Utensil, "eat-utensil");
                 eatBowl = LoadEatPose(FoodEatStyle.Bowl, "eat-bowl");
                 eatDrink = LoadEatPose(FoodEatStyle.Drink, "eat-drink");
+                hungryIdle = Sprite.Load("hungry-idle");
+                hungryRub = Sprite.Load("hungry-rub");
+                hungryHopeful = Sprite.Load("hungry-hopeful");
+                hungryDroop = Sprite.Load("hungry-droop");
                 look = Sprite.Load("look");
                 stretch = Sprite.Load("stretch");
                 yawn = Sprite.Load("yawn");
@@ -238,30 +243,26 @@ namespace SuiGuang
                 }
                 case Pose.HungryIdle:
                 {
-                    first = second = shy;
-                    between = 0;
-                    activity = ChibiMotion.Envelope(age, ChibiMotion.HungryIdleDuration, .26, .38);
+                    first = second = hungryIdle;
+                    activity = ChibiMotion.Envelope(age, ChibiMotion.HungryIdleDuration, .32, .42);
                     break;
                 }
                 case Pose.BegFood:
                 {
                     if (frame.ActionVariant == 1)
                     {
-                        first = second = wave;
-                        between = 0;
-                        activity = ChibiMotion.Envelope(age, ChibiMotion.BegReachDuration, .18, .30);
+                        first = second = hungryHopeful;
+                        activity = ChibiMotion.Envelope(age, ChibiMotion.BegReachDuration, .20, .34);
                     }
                     else if (frame.ActionVariant == 2)
                     {
-                        first = second = yawn;
-                        between = 0;
-                        activity = ChibiMotion.Envelope(age, ChibiMotion.BegDroopDuration, .24, .36);
+                        first = second = hungryDroop;
+                        activity = ChibiMotion.Envelope(age, ChibiMotion.BegDroopDuration, .30, .42);
                     }
                     else
                     {
-                        first = second = shy;
-                        between = 0;
-                        activity = ChibiMotion.Envelope(age, ChibiMotion.BegRubDuration, .20, .34);
+                        first = second = hungryRub;
+                        activity = ChibiMotion.Envelope(age, ChibiMotion.BegRubDuration, .26, .38);
                     }
                     break;
                 }
@@ -393,6 +394,7 @@ namespace SuiGuang
                 idle, blink, happy, angry, treat, shush,
                 patShy, patJoy, patCozy, treatCatch, treatMunch, treatStar,
                 eatHandheld, eatSkewer, eatUtensil, eatBowl, eatDrink,
+                hungryIdle, hungryRub, hungryHopeful, hungryDroop,
                 look, stretch, yawn, shy, wave, peek, peekMirrored, swing, hugIcon,
                 seatRead, seatStudy, seatShush, seatAngry
             })
