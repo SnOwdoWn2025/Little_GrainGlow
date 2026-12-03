@@ -14,7 +14,6 @@ namespace SuiGuang
         private readonly PillButton feedButton;
         private readonly Label selectionHint;
         private readonly Font dialogFont = new Font("Microsoft YaHei UI", 9.5f);
-        private readonly Font sectionFont = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
         private readonly Font smallFont = new Font("Microsoft YaHei UI", 8.4f);
         private readonly Font buttonFont = new Font("Microsoft YaHei UI", 9.5f, FontStyle.Bold);
         private FoodItem selectedItem;
@@ -42,7 +41,7 @@ namespace SuiGuang
             SuspendLayout();
             Text = "穗光 · 食品栏与饱食状态";
             Icon = icon;
-            ClientSize = new Size(572, 604);
+            ClientSize = new Size(572, 580);
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
             StartPosition = FormStartPosition.CenterScreen;
@@ -59,7 +58,7 @@ namespace SuiGuang
             DialogBanner banner = new DialogBanner(
                 icon,
                 "穗光的食品栏",
-                "按 5 大进食动作分类打造专属吃法，也支持放入自定义食物与动作~",
+                "选一份喜欢的，喂给穗光。",
                 "获取途径暂未开放",
                 DialogPalette.WarmBg,
                 DialogPalette.WarmText)
@@ -70,12 +69,12 @@ namespace SuiGuang
 
             SatietyStatusPanel satietyCard = new SatietyStatusPanel(satiety) {
                 Location = new Point(18, 90),
-                Size = new Size(536, 86)
+                Size = new Size(536, 62)
             };
 
             bool needScroll = all.Length > 8;
             Panel cardHost = new Panel {
-                Location = new Point(18, 186),
+                Location = new Point(18, 162),
                 Size = new Size(536, 354),
                 AutoScroll = needScroll,
                 BackColor = SystemInformation.HighContrast ? SystemColors.Window : DialogPalette.Canvas
@@ -105,7 +104,7 @@ namespace SuiGuang
             }
 
             selectionHint = new Label {
-                Location = new Point(20, 544),
+                Location = new Point(20, 520),
                 Size = new Size(532, 18),
                 Font = smallFont,
                 BackColor = Color.Transparent,
@@ -113,27 +112,31 @@ namespace SuiGuang
                 TextAlign = ContentAlignment.MiddleLeft
             };
 
-            PillButton customDirBtn = new PillButton("自定义目录…", ButtonTone.Secondary) {
-                Font = smallFont,
-                Location = new Point(18, 564),
-                Size = new Size(104, 30)
-            };
-            customDirBtn.Click += delegate { OpenCustomFolder(); };
+            if (BuildFeatures.CustomFoodsEnabled)
+            {
+                PillButton customDirBtn = new PillButton("自定义目录…", ButtonTone.Secondary) {
+                    Font = smallFont,
+                    Location = new Point(18, 540),
+                    Size = new Size(104, 30)
+                };
+                customDirBtn.Click += delegate { OpenCustomFolder(); };
+                Controls.Add(customDirBtn);
+            }
 
             PillButton closeBtn = new PillButton("关闭", ButtonTone.Secondary) {
                 DialogResult = DialogResult.Cancel,
                 Font = dialogFont,
-                Location = new Point(316, 562),
+                Location = new Point(316, 538),
                 Size = new Size(76, 32)
             };
             feedButton = new PillButton("喂给穗光", ButtonTone.Primary) {
                 Font = buttonFont,
-                Location = new Point(402, 562),
+                Location = new Point(402, 538),
                 Size = new Size(152, 32)
             };
             feedButton.Click += delegate { ConfirmFeed(); };
 
-            Controls.AddRange(new Control[] { banner, satietyCard, cardHost, selectionHint, customDirBtn, closeBtn, feedButton });
+            Controls.AddRange(new Control[] { banner, satietyCard, cardHost, selectionHint, closeBtn, feedButton });
             AcceptButton = feedButton;
             CancelButton = closeBtn;
             UpdateSelectionUI();
@@ -166,15 +169,13 @@ namespace SuiGuang
                 return;
             }
             int stock = preferences.FoodCount(selectedItem);
-            string styleTag = !String.IsNullOrEmpty(selectedItem.CustomPosePath)
-                ? "自定义专属动作" : FoodCatalog.StyleLabel(selectedItem.EatStyle);
             feedButton.Enabled = stock > 0;
             feedButton.Text = stock > 0
                 ? String.Format("喂给穗光 (+{0})", selectedItem.SatietyGain)
                 : "该食物已吃完";
             selectionHint.Text = stock > 0
-                ? String.Format("已选：{0}（{1} · 剩余 {2} 份 · 双击直接喂食）", selectedItem.Name, styleTag, stock)
-                : "当前存粮已消耗完，食物获取途径暂未开放~";
+                ? String.Format("已选：{0} · 剩余 {1} 份", selectedItem.Name, stock)
+                : "这份食物已经吃完了。";
         }
 
         private void ConfirmFeed()
@@ -188,7 +189,6 @@ namespace SuiGuang
             if (disposing)
             {
                 dialogFont.Dispose();
-                sectionFont.Dispose();
                 smallFont.Dispose();
                 buttonFont.Dispose();
             }
@@ -201,7 +201,6 @@ namespace SuiGuang
             private readonly Font titleFont = new Font("Microsoft YaHei UI", 10f, FontStyle.Bold);
             private readonly Font valueFont = new Font("Microsoft YaHei UI", 11.5f, FontStyle.Bold);
             private readonly Font chipFont = new Font("Microsoft YaHei UI", 8.2f, FontStyle.Bold);
-            private readonly Font noteFont = new Font("Microsoft YaHei UI", 8.1f);
 
             internal SatietyStatusPanel(int value)
             {
@@ -269,12 +268,6 @@ namespace SuiGuang
                 using (Pen tick = new Pen(tickColor, 1.6f))
                     g.DrawLine(tick, tickX, barY + 1, tickX, barY + barH - 1);
 
-                string footer = hungry
-                    ? "低于 30 会进入饥肠辘辘状态，不愿走动和荡秋千哦 · 每 6 分钟 -1"
-                    : "每 6 分钟自动 -1 · 吃糖 +3 · 吃文件 +5 · 满 100 后仍可继续喂食";
-                TextRenderer.DrawText(g, footer, noteFont, new Rectangle(14, 58, Width - 28, 20),
-                    hungry ? DialogPalette.DangerText : DialogPalette.Muted,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
 
             protected override void Dispose(bool disposing)
@@ -284,7 +277,6 @@ namespace SuiGuang
                     titleFont.Dispose();
                     valueFont.Dispose();
                     chipFont.Dispose();
-                    noteFont.Dispose();
                 }
                 base.Dispose(disposing);
             }
@@ -357,7 +349,7 @@ namespace SuiGuang
                 string gainStr = "+" + Item.SatietyGain + " 饱食";
                 Size gs = TextRenderer.MeasureText(g, gainStr, badgeFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
                 int gw = gs.Width + 12;
-                Rectangle gainRect = new Rectangle(rightEdge - gw, 10, gw, 19);
+                Rectangle gainRect = new Rectangle(textLeft, Height - 26, gw, 19);
                 DialogPalette.DrawRoundedRect(g, gainRect, 9f,
                     empty ? Color.FromArgb(235, 239, 244) : Item.Tint,
                     Color.Transparent, 0f);
@@ -366,7 +358,7 @@ namespace SuiGuang
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
 
                 TextRenderer.DrawText(g, Item.Name, nameFont,
-                    new Rectangle(textLeft, 9, Math.Max(40, gainRect.Left - textLeft - 4), 21),
+                    new Rectangle(textLeft, 9, rightEdge - textLeft, 21),
                     empty ? DialogPalette.Hint : DialogPalette.Ink,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
@@ -374,13 +366,6 @@ namespace SuiGuang
                     new Rectangle(textLeft, 32, rightEdge - textLeft, 22),
                     empty ? DialogPalette.Hint : DialogPalette.Muted,
                     TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-
-                string styleLabel = !String.IsNullOrEmpty(Item.CustomPosePath)
-                    ? "专属动作" : FoodCatalog.StyleLabel(Item.EatStyle);
-                TextRenderer.DrawText(g, styleLabel, descFont,
-                    new Rectangle(textLeft, Height - 24, 90, 16),
-                    empty ? DialogPalette.Hint : Color.FromArgb(124, 144, 168),
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
 
                 string stockStr = empty ? "已吃完" : "剩余 " + stock + " 份";
                 TextRenderer.DrawText(g, stockStr, badgeFont,

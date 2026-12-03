@@ -13,7 +13,7 @@ namespace SuiGuang
 
         private static Bitmap LoadCustomImage(string path)
         {
-            if (String.IsNullOrEmpty(path)) return null;
+            if (!BuildFeatures.CustomFoodsEnabled || String.IsNullOrEmpty(path)) return null;
             Bitmap cached;
             if (customImageCache.TryGetValue(path, out cached)) return cached;
             Bitmap loaded = null;
@@ -76,7 +76,7 @@ namespace SuiGuang
         }
 
         /// <summary>Draws the live animated food prop positioned to match Suiguang's categorized eating pose.</summary>
-        internal static void DrawEatingProp(Graphics g, FoodItem item, double age, double duration, float activity, float iconLift)
+        internal static void DrawEatingProp(Graphics g, FoodItem item, double age, double duration, float activity, ChibiMotion motion)
         {
             if (item == null || !item.DrawProp) return;
             float p = duration > .01 ? (float)Math.Max(0, Math.Min(1, age / duration)) : 0f;
@@ -88,7 +88,7 @@ namespace SuiGuang
             if (item.IsCustom)
             {
                 float cx = item.PropAnchorX;
-                float cy = item.PropAnchorY - iconLift * .45f;
+                float cy = item.PropAnchorY - motion.IconLift * .45f;
                 float wobble = 4.5f * (float)Math.Sin(age * 5.6);
                 GraphicsState st = g.Save();
                 try
@@ -106,81 +106,21 @@ namespace SuiGuang
                 return;
             }
 
-            // Pixel-aligned anchors matching our 5 dedicated universal eating pose sprites!
             FoodKind kind = item.Kind;
-            float bx = 4.5f, by = -134f - iconLift * .50f, bWobble = 0f, bScale = .80f * pop;
-            switch (kind)
-            {
-                case FoodKind.Tanghulu:
-                {
-                    // Held in raised right fist at (-26, -148) of illust-eat-skewer.png, slanting up-right toward her open mouth!
-                    float biteShift = p < .24f ? 0f : p < .44f ? 3f : p < .64f ? 6f : 9f;
-                    bx = -15f + biteShift * .45f;
-                    by = -161f - iconLift * .45f - biteShift * .35f;
-                    bWobble = 33f + 5.5f * (float)Math.Sin(age * 7.2);
-                    bScale = .88f * pop;
-                    break;
-                }
-                case FoodKind.Roujiamo:
-                    bx = 4.5f;
-                    by = -134f - iconLift * .50f;
-                    bWobble = 4.5f * (float)Math.Sin(age * 6.0);
-                    bScale = .82f * pop;
-                    break;
-                case FoodKind.Baozi:
-                    bx = 4.5f;
-                    by = -134f - iconLift * .50f;
-                    bWobble = 3.5f * (float)Math.Sin(age * 5.2);
-                    bScale = .82f * pop;
-                    break;
-                case FoodKind.Dorayaki:
-                    bx = 4.5f;
-                    by = -134f - iconLift * .50f;
-                    bWobble = 5.5f * (float)Math.Sin(age * 6.6);
-                    bScale = .80f * pop;
-                    break;
-                case FoodKind.Onigiri:
-                    bx = 4.5f;
-                    by = -134f - iconLift * .50f;
-                    bWobble = 5.0f * (float)Math.Sin(age * 6.8);
-                    bScale = .80f * pop;
-                    break;
-                case FoodKind.StrawberryCake:
-                    // Resting cleanly on her outstretched flat left palm at (10, -122) of illust-eat-utensil.png!
-                    bx = 11f;
-                    by = -126f - iconLift * .30f;
-                    bWobble = 2.0f * (float)Math.Sin(age * 4.5);
-                    bScale = .78f * pop;
-                    break;
-                case FoodKind.Noodles:
-                {
-                    // Cradled right in her cupped left hand of illust-eat-bowl.png while right-hand chopsticks lift golden strands!
-                    float sipTilt = ChibiMotion.Envelope(p - .50, .24, .08, .08);
-                    bx = 8f - 4f * sipTilt;
-                    by = -128f - iconLift * .35f - 10f * sipTilt;
-                    bWobble = 20f * sipTilt + 1.8f * (float)Math.Sin(age * 4.0);
-                    bScale = .84f * pop;
-                    break;
-                }
-                case FoodKind.MilkTea:
-                    // Wrapped cleanly between both cupped hands of illust-eat-drink.png, straw reaching her pursed lips!
-                    bx = -1f;
-                    by = -134f - iconLift * .28f;
-                    bWobble = 3.6f * (float)Math.Sin(age * 5.5);
-                    bScale = .84f * pop;
-                    break;
-            }
+            FoodPropPlacement pose = FoodEatingMotion.Placement(item, p, age, motion);
 
             GraphicsState pst = g.Save();
             try
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.TranslateTransform(bx, by);
-                g.RotateTransform(bWobble);
-                g.ScaleTransform(bScale, bScale);
+                g.TranslateTransform(pose.Origin.X, pose.Origin.Y);
+                g.RotateTransform(pose.Angle);
+                g.ScaleTransform(pose.Scale, pose.Scale);
                 DrawFoodVector(g, kind, p, age, env, true);
             }
             finally { g.Restore(pst); }
+            if (kind == FoodKind.Noodles) DrawNoodleContact(g, pose, p, age, env);
+            else if (kind == FoodKind.StrawberryCake) DrawDessertContact(g, pose, p, env, motion);
         }
 
         private static void DrawFittedBitmap(Graphics g, Bitmap bmp, RectangleF bounds, float opacity)
@@ -250,7 +190,10 @@ namespace SuiGuang
 
         private static void DrawTanghulu(Graphics g, float p, double age, float op, bool animated)
         {
-            int remaining = !animated ? 4 : p < .24f ? 4 : p < .44f ? 3 : p < .64f ? 2 : p < .80f ? 1 : 0;
+            int remaining = 4;
+            if (animated)
+                for (int i = 0; i < FoodEatingMotion.SkewerBites.Length; i++)
+                    if (p >= FoodEatingMotion.SkewerBites[i]) remaining--;
             GraphicsState st = g.Save();
             try
             {
@@ -259,8 +202,11 @@ namespace SuiGuang
                 using (Pen stickEdge = new Pen(Color.FromArgb(A(op), 146, 108, 62), 3.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 using (Pen stick = new Pen(Color.FromArgb(A(op), 236, 202, 138), 2.0f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 {
-                    g.DrawLine(stickEdge, 0, -24, 0, 25);
-                    g.DrawLine(stick, 0, -24, 0, 25);
+                    // Slide the bare tip through the fist as each berry is eaten;
+                    // it must never protrude through the lips toward the eyes.
+                    float tip = animated ? 8.5f - Math.Max(0, remaining - 1) * 9.5f - 4.5f : -24f;
+                    g.DrawLine(stickEdge, 0, tip, 0, 25);
+                    g.DrawLine(stick, 0, tip, 0, 25);
                 }
                 // Cute red paper collar near grip
                 using (SolidBrush collar = new SolidBrush(Color.FromArgb(A(op), 232, 82, 92)))
@@ -296,7 +242,7 @@ namespace SuiGuang
                 // Sugar crystal crunch burst right when each hawthorn is bitten off!
                 if (animated)
                 {
-                    float[] biteStarts = { .24f, .44f, .64f, .80f };
+                    float[] biteStarts = FoodEatingMotion.SkewerBites;
                     for (int b = 0; b < biteStarts.Length; b++)
                     {
                         float bp = (p - biteStarts[b]) / .16f;
@@ -610,7 +556,6 @@ namespace SuiGuang
             bool tipEaten = animated && p >= .24f;
             bool midEaten = animated && p >= .48f;
             bool berryTaken = animated && p >= .52f;
-            bool berryGone = animated && p >= .73f;
 
             // Delicate white lace paper plate under cake
             using (SolidBrush plate = new SolidBrush(Color.FromArgb(A(a), 255, 252, 248)))
@@ -646,63 +591,70 @@ namespace SuiGuang
             }
 
             // Precious glossy red strawberry (stays on top until the grand finale bite!)
-            if (!berryGone)
+            if (!animated || !berryTaken)
             {
-                float bx = -7.5f, by = -18f;
-                if (berryTaken)
-                {
-                    float liftU = ChibiMotion.Ease((p - .52f) / .18f);
-                    bx = -7.5f + 12f * liftU;
-                    by = -18f - 14f * liftU;
-                }
-                DrawStrawberry(g, bx, by, a);
+                DrawStrawberry(g, -7.5f, -18f, a);
             }
 
-            // Animated tiny silver dessert fork held by Suiguang's raised right hand (viewer-left) scooping cream toward her mouth!
-            if (animated && p < .75f)
+        }
+
+        private static void DrawNoodleContact(Graphics g, FoodPropPlacement pose, float p, double age, float op)
+        {
+            if (p < .07f || p > .53f) return;
+            float lift = ChibiMotion.Ease((p - .07f) / .12f);
+            float slurp = ChibiMotion.Ease((p - .24f) / .27f);
+            PointF bowl = pose.Transform(-4f, -3f);
+            PointF top = new PointF(bowl.X + (pose.Mouth.X - bowl.X) * lift,
+                bowl.Y + (pose.Mouth.Y + 1.2f - bowl.Y) * lift);
+            PointF bottom = new PointF(bowl.X + (top.X - bowl.X) * slurp,
+                bowl.Y + (top.Y - bowl.Y) * slurp);
+            float opacity = op * ChibiMotion.Ease((p - .07f) / .035f) * (1f - ChibiMotion.Ease((p - .49f) / .04f));
+            float dx = bottom.X - top.X, dy = bottom.Y - top.Y;
+            // GDI+ can fail to flatten a near-zero round-capped Bezier. Once the
+            // remaining strand is below half a pixel it has already reached the lips.
+            if (opacity <= .01f || dx * dx + dy * dy < .25f) return;
+            using (Pen edge = new Pen(Color.FromArgb(A(opacity), 192, 144, 58), 2.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (Pen noodle = new Pen(Color.FromArgb(A(opacity), 255, 224, 118), 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             {
-                float fx, fy, fAngle;
-                if (p < .24f)
+                for (int i = -1; i <= 1; i++)
                 {
-                    float u = p / .24f;
-                    fx = -14f - 8f * u;
-                    fy = -12f - 12f * (float)Math.Sin(u * Math.PI);
-                    fAngle = 22f - 16f * u;
+                    float offset = i * 1.6f * (1f - slurp);
+                    float wave = (float)Math.Sin(age * 16f + i) * 1.4f * (1f - slurp);
+                    PointF start = new PointF(top.X + i * .65f, top.Y);
+                    PointF end = new PointF(bottom.X + offset, bottom.Y);
+                    PointF c1 = new PointF(start.X + wave, start.Y + (end.Y - start.Y) * .35f);
+                    PointF c2 = new PointF(end.X - wave, start.Y + (end.Y - start.Y) * .72f);
+                    g.DrawBezier(edge, start, c1, c2, end);
+                    g.DrawBezier(noodle, start, c1, c2, end);
                 }
-                else if (p < .50f)
-                {
-                    float u = (p - .24f) / .26f;
-                    fx = -17f - 6f * u;
-                    fy = -13f - 14f * (float)Math.Sin(u * Math.PI);
-                    fAngle = 20f - 18f * u;
-                }
-                else
-                {
-                    float u = (p - .50f) / .24f;
-                    fx = -12f - 8f * u;
-                    fy = -18f - 11f * u;
-                    fAngle = 14f - 16f * u;
-                }
-                GraphicsState fst = g.Save();
-                g.TranslateTransform(fx, fy);
-                g.RotateTransform(fAngle);
-                using (Pen forkEdge = new Pen(Color.FromArgb(A(op), 98, 114, 138), 3.1f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                using (Pen fork = new Pen(Color.FromArgb(A(op), 206, 218, 236), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    // Handle extending down-left directly into Suiguang's raised right hand; prongs facing right/up toward bite
-                    g.DrawLine(forkEdge, -18, 6, 2, -2);
-                    g.DrawLine(fork, -18, 6, 2, -2);
-                    g.DrawLine(fork, 1, -2, 6, -4);
-                    g.DrawLine(fork, 0, -4, 5, -6);
-                    g.DrawLine(fork, 2, 0, 7, -2);
-                }
-                // Tiny dollop of whipped cream on the fork tip during the lift!
-                if (p < .52f)
-                {
-                    using (SolidBrush cream = new SolidBrush(Color.FromArgb(A(op), 255, 250, 242)))
-                        g.FillEllipse(cream, 2.5f, -7f, 5.5f, 4.5f);
-                }
-                g.Restore(fst);
+            }
+        }
+
+        private static void DrawDessertContact(Graphics g, FoodPropPlacement pose, float p, float op, ChibiMotion motion)
+        {
+            if (p >= .75f) return;
+            float contact = Math.Max(FoodEatingMotion.BiteContact(p, .24f), FoodEatingMotion.BiteContact(p, .48f));
+            bool berry = p >= .52f;
+            if (berry) contact = ChibiMotion.Ease((p - .52f) / .18f);
+            PointF scoop = pose.Transform(6f, -13f);
+            PointF tip = new PointF(scoop.X + (pose.Mouth.X - scoop.X) * contact,
+                scoop.Y + (pose.Mouth.Y + 1f - scoop.Y) * contact);
+            PointF hand = FoodEatingMotion.SpritePoint(148f, 186f, motion);
+            using (Pen edge = new Pen(Color.FromArgb(A(op), 98, 114, 138), 2.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (Pen silver = new Pen(Color.FromArgb(A(op), 216, 225, 238), 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawLine(edge, hand, tip);
+                g.DrawLine(silver, hand, tip);
+                for (int i = -1; i <= 1; i++)
+                    g.DrawLine(silver, tip.X - 3f, tip.Y + i * 1.3f, tip.X + 1.5f, tip.Y + i * 1.3f);
+            }
+            if (berry && p < .73f) DrawStrawberry(g, tip.X, tip.Y - 1f, op);
+            else if (!berry)
+            {
+                float gone = 1f - Math.Max(ChibiMotion.Ease((p - .24f) / .025f) * (1f - ChibiMotion.Ease((p - .33f) / .025f)),
+                    ChibiMotion.Ease((p - .48f) / .025f));
+                using (SolidBrush cream = new SolidBrush(Color.FromArgb(A(op * gone), 255, 250, 242)))
+                    g.FillEllipse(cream, tip.X - 2.5f, tip.Y - 2.5f, 5f, 4f);
             }
         }
 
@@ -797,25 +749,6 @@ namespace SuiGuang
                 g.FillEllipse(scallion, 2, 0 + brothDrop, 2.8f, 2.0f);
             }
 
-            // Animated wavy golden noodle strands rising toward Suiguang's hand-drawn chopsticks (no duplicate chopsticks!).
-            if (animated && p < .54f)
-            {
-                float lift = p < .22f ? ChibiMotion.Ease(p / .22f) : 1f;
-                float slurp = p < .22f ? 0f : ChibiMotion.Ease((p - .22f) / .30f);
-                float topY = -4f - 20f * lift;
-                float strandBottom = Math.Min(-1f, topY + (20f * lift) * (1f - slurp * .85f));
-                float wave = (float)Math.Sin(age * 22.0) * 2.2f * (1f - slurp);
-                using (Pen strand = new Pen(Color.FromArgb(A(op), 255, 224, 118), 2.1f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                using (Pen strandEdge = new Pen(Color.FromArgb(A(op), 192, 144, 58), 3.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                {
-                    for (int s = -1; s <= 1; s++)
-                    {
-                        float ox = s * 2.8f - 6.5f * lift;
-                        g.DrawBezier(strandEdge, ox, topY, ox + wave, (topY + strandBottom) * .5f, ox - wave, strandBottom - 2, s * 2.2f, strandBottom);
-                        g.DrawBezier(strand, ox, topY, ox + wave, (topY + strandBottom) * .5f, ox - wave, strandBottom - 2, s * 2.2f, strandBottom);
-                    }
-                }
-            }
             if (animated) DrawSteamWisps(g, age, op * (1f - .5f * p), 0f, -14f, 3);
         }
 

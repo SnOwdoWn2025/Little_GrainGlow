@@ -46,6 +46,7 @@ namespace SuiGuang
         internal float WriteX, WriteY, IconLift;
         internal float SmileMouth, SmileSquint;
         internal float FoodGaze, FoodCheeks, FoodNod;
+        internal float FoodHandX, FoodHandY, FoodHandCenterX, FoodHandCenterY;
         internal float FaceBlink, LookX, LookY, EyeOpen, ShyBlush, SwingSpeed;
 
         internal static ChibiMotion At(PetFrame frame)
@@ -620,6 +621,7 @@ namespace SuiGuang
                     break;
                 }
             }
+            FoodEatingMotion.ApplyHands(ref motion, food, p, age);
         }
 
         private static void ApplyHungryIdleMotion(ref ChibiMotion motion, double age)

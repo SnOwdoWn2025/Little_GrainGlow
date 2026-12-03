@@ -17,6 +17,9 @@ namespace SuiGuang
         private static readonly string[] StyleAssetNames = {
             "eat-handheld", "eat-skewer", "eat-utensil", "eat-bowl", "eat-drink"
         };
+        // Poses are loaded once at startup. Cache missing paths too so rendering
+        // never polls the filesystem; changes take effect after restarting.
+        private static readonly Dictionary<FoodEatStyle, string> GlobalPosePaths = new Dictionary<FoodEatStyle, string>();
 
         internal static string PortableDir
         {
@@ -42,22 +45,31 @@ namespace SuiGuang
 
         internal static string GlobalPoseOverridePath(FoodEatStyle style)
         {
+            if (!BuildFeatures.CustomFoodsEnabled) return null;
             int idx = (int)style;
             if (idx < 0 || idx >= StyleAssetNames.Length) return null;
+            string cached;
+            if (GlobalPosePaths.TryGetValue(style, out cached)) return cached;
             string file = StyleAssetNames[idx] + ".png";
             string[] roots = { PortableDir, UserDataDir };
             for (int i = 0; i < roots.Length; i++)
             {
                 if (String.IsNullOrEmpty(roots[i])) continue;
                 string candidate = Path.Combine(Path.Combine(roots[i], "poses"), file);
-                if (File.Exists(candidate)) return candidate;
+                if (File.Exists(candidate))
+                {
+                    GlobalPosePaths[style] = candidate;
+                    return candidate;
+                }
             }
+            GlobalPosePaths[style] = null;
             return null;
         }
 
         internal static List<FoodItem> LoadAll(HashSet<string> usedIds)
         {
             List<FoodItem> results = new List<FoodItem>();
+            if (!BuildFeatures.CustomFoodsEnabled) return results;
             string[] roots = { PortableDir, UserDataDir };
             for (int r = 0; r < roots.Length; r++)
             {
@@ -78,6 +90,7 @@ namespace SuiGuang
 
         internal static string EnsureUserFolder()
         {
+            if (!BuildFeatures.CustomFoodsEnabled) return null;
             string dir = UserDataDir ?? PortableDir;
             if (String.IsNullOrEmpty(dir)) return null;
             try

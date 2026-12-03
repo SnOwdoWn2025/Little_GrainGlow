@@ -8,7 +8,10 @@ param (
     [Parameter(Mandatory = $true)]
     [string] $OutputPath,
 
-    [string] $Icon = (Join-Path $PSScriptRoot 'pet.ico')
+    [string] $Icon = (Join-Path $PSScriptRoot 'pet.ico'),
+
+    # Internal builds retain custom foods; public builds only use bundled foods.
+    [switch] $PublicRelease
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,6 +63,9 @@ $compilerArguments = @(
     "/resource:$iconPath,SuiGuang.pet.ico"
     "/out:$exePath"
 )
+if ($PublicRelease) {
+    $compilerArguments += '/define:PUBLIC_RELEASE'
+}
 $compilerArguments += foreach ($asset in $assets) {
     if ($asset.Name.Contains(',')) {
         throw "PNG names cannot contain commas: $($asset.Name)"

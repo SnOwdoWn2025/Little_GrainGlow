@@ -5,7 +5,7 @@
 
 ---
 
-## ✨ 当前版本：v1.41
+## ✨ 当前版本：v1.41（内部测试）
 
 「小小穗光」是一款轻量级 Windows 原生桌面宠物应用（C# / WinForms / GDI+，零外部运行库依赖，单文件 `.exe` 直接运行）。
 
@@ -30,8 +30,9 @@
     - **盘叉甜品（`utensil`）**：草莓奶油蛋糕
     - **端碗筷子（`bowl`）**：热气小碗拉面
     - **吸管饮品（`drink`）**：黑糖珍珠奶茶
-- **零代码自定义食物与动作扩展（v1.41 新增）**：
-  - 无需重新编译，只需在 `custom_foods/` 目录放入 `*.json` 与透明 PNG 即可自由新增食物、定制手部道具或专属进食立绘，详见 [自定义食物与动作规范.md](./自定义食物与动作规范.md) 与示例 [custom_foods_示例/sample_foods.json](./custom_foods_示例/sample_foods.json)。
+- **内部测试用自定义食物与动作扩展**：
+  - 当前内部构建保留 `custom_foods/` 的 JSON / PNG 扩展，便于调试食物与动作，详见 [自定义食物与动作规范.md](./自定义食物与动作规范.md)。未来公开构建仅提供程序内置食物，不开放玩家自定义。
+- **食品栏与进食修订**：精简食品栏规则说明及动作分类标签；饮料、糖葫芦、拉面与手捧食物按各自嘴部位置编排送入口、咬取和收回动作。
 
 ---
 
@@ -60,3 +61,12 @@ powershell -ExecutionPolicy Bypass -Command "& '.\build.ps1' -Sources (Get-Child
 ```
 
 更多说明与命令行样例渲染参数请参见 [使用与构建.md](./使用与构建.md)。
+
+默认构建为内部版，保留自定义功能。准备公开版时添加 `-PublicRelease`，统一关闭自定义目录按钮、外部食物加载及外部动作立绘覆盖：
+
+```powershell
+$sources = @(Get-ChildItem .\src -Filter *.cs | Select-Object -ExpandProperty FullName)
+.\build.ps1 -Sources $sources -AssetsDir .\assets -OutputPath '.\小小穗光 v1.41.exe' -PublicRelease
+```
+
+公开版打包不包含 `custom_foods_示例/` 和自定义规范。该开关在编译时决定，不能由玩家配置启用。

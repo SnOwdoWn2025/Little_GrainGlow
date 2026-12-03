@@ -281,6 +281,11 @@ namespace SuiGuang
                 BuiltIn[i].Index = i;
                 usedIds.Add(BuiltIn[i].Id);
             }
+            if (!BuildFeatures.CustomFoodsEnabled)
+            {
+                items = BuiltIn;
+                return;
+            }
             List<FoodItem> customs = CustomFoodLoader.LoadAll(usedIds);
             for (int i = 0; i < customs.Count; i++)
             {

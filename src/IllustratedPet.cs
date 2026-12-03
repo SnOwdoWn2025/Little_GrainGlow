@@ -80,7 +80,7 @@ namespace SuiGuang
 
         private Sprite EatPoseFor(FoodItem food)
         {
-            if (food != null && !String.IsNullOrEmpty(food.CustomPosePath))
+            if (BuildFeatures.CustomFoodsEnabled && food != null && !String.IsNullOrEmpty(food.CustomPosePath))
             {
                 Sprite custom = GetCustomPose(food.CustomPosePath, "eat-custom-" + food.Id);
                 if (custom != null) return custom;
@@ -98,7 +98,7 @@ namespace SuiGuang
 
         private Sprite EatFinaleFor(FoodItem food)
         {
-            if (food != null && !String.IsNullOrEmpty(food.CustomFinalePath))
+            if (BuildFeatures.CustomFoodsEnabled && food != null && !String.IsNullOrEmpty(food.CustomFinalePath))
             {
                 Sprite custom = GetCustomPose(food.CustomFinalePath, "eat-finale-" + food.Id);
                 if (custom != null) return custom;
@@ -362,7 +362,7 @@ namespace SuiGuang
                 else if (frame.Pose == Pose.EatFood)
                 {
                     FoodItem food = frame.ResolvedFood();
-                    FoodArt.DrawEatingProp(graphics, food, age, food.EatDuration, activity, motion.IconLift);
+                    FoodArt.DrawEatingProp(graphics, food, age, food.EatDuration, activity, motion);
                 }
                 rest.DrawPage(graphics);
             }

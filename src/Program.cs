@@ -21,6 +21,11 @@ namespace SuiGuang
                     RenderSamples(args[1]);
                     return 0;
                 }
+                if (args.Length == 2 && args[0] == "--render-food-samples")
+                {
+                    RenderFoodSamples(args[1]);
+                    return 0;
+                }
 
                 bool first;
                 using (Mutex instance = new Mutex(true, @"Local\SuiGuangDesktopPet.718B9A91", out first))
@@ -143,6 +148,41 @@ namespace SuiGuang
         {
             return new PetFrame { Dock = edge, DockWeight = 1, DockTime = 1.1,
                 SwingPhase = 1.1 * SwingMotion.RestSpeed, DockClip = clip, ClipToDockArea = true };
+        }
+
+        // A full sequence, rather than one flattering frame, makes mouth/prop drift visible.
+        // Built-ins only: this diagnostic never loads external foods or writes pet preferences.
+        private static void RenderFoodSamples(string directory)
+        {
+            Directory.CreateDirectory(directory);
+            double[] phases = { .04, .12, .18, .24, .30, .36, .44, .52, .60, .68, .76, .86 };
+            using (PetArt art = new PetArt())
+            using (Font label = new Font("Microsoft YaHei UI", 10f))
+            {
+                foreach (FoodItem food in FoodCatalog.BuiltIn)
+                {
+                    using (Bitmap sheet = new Bitmap(4 * 240, 3 * 282, PixelFormat.Format32bppPArgb))
+                    using (Graphics grid = Graphics.FromImage(sheet))
+                    {
+                        grid.Clear(Color.FromArgb(246, 248, 251));
+                        for (int i = 0; i < phases.Length; i++)
+                        {
+                            double age = food.EatDuration * phases[i];
+                            PetFrame frame = new PetFrame { Pose = Pose.EatFood, EatingFood = food.Kind,
+                                PoseTime = age, Time = age };
+                            SaveSample(directory, art, food.Id + "-" + i.ToString("00"), frame);
+                            using (Bitmap sample = new Bitmap(PetArt.Width, PetArt.Height, PixelFormat.Format32bppPArgb))
+                            {
+                                using (Graphics g = Graphics.FromImage(sample)) art.Draw(g, 1f, frame);
+                                int x = (i % 4) * 240, y = (i / 4) * 282;
+                                grid.DrawString(food.Name + "  " + phases[i].ToString("P0"), label, Brushes.DimGray, x + 8, y + 6);
+                                grid.DrawImage(sample, new Rectangle(x, y + 24, 240, 258), new Rectangle(40, 135, 240, 258), GraphicsUnit.Pixel);
+                            }
+                        }
+                        sheet.Save(Path.Combine(directory, food.Id + "-sequence.png"), ImageFormat.Png);
+                    }
+                }
+            }
         }
 
         private static void SaveSample(string directory, PetArt art, string name, PetFrame frame)

@@ -198,7 +198,8 @@ namespace SuiGuang
                 Math.Abs(motion.HandMotion) < .08f && Math.Abs(motion.HandLift) < .08f &&
                 Math.Abs(motion.SleeveMotion) < .08f && motion.LegCurl < .08f &&
                 Math.Abs(motion.HeadSlide) < .08f && Math.Abs(motion.WriteX) < .08f && Math.Abs(motion.WriteY) < .08f &&
-                motion.IconLift < .08f && Math.Abs(motion.FoodNod) < .08f && face == null)
+                motion.IconLift < .08f && Math.Abs(motion.FoodNod) < .08f &&
+                Math.Abs(motion.FoodHandX) < .08f && Math.Abs(motion.FoodHandY) < .08f && face == null)
                 return first.Bitmap;
 
             float hair = Clamp(motion.HairMotion / Scale, -22, 22);
@@ -209,6 +210,11 @@ namespace SuiGuang
             float handLift = motion.HandLift / Scale;
             float sleeve = motion.SleeveMotion / Scale;
             float curl = motion.LegCurl / Scale;
+            bool hasFoodHand = Math.Abs(motion.FoodHandX) > .001f || Math.Abs(motion.FoodHandY) > .001f;
+            float foodHandX = motion.FoodHandX / Scale, foodHandY = motion.FoodHandY / Scale;
+            float foodHandCenterX = motion.FoodHandCenterX, foodHandCenterY = motion.FoodHandCenterY;
+            float foodHandLeft = foodHandCenterX - 34f, foodHandRight = foodHandCenterX + 34f;
+            float foodHandTop = Math.Max(169f, foodHandCenterY - 39f), foodHandBottom = foodHandCenterY + 39f;
             int gripY = (int)Clamp(Floor + grip.Y / Scale, 0, Height - 1);
             int gripX = (int)Clamp(Center + grip.X / Scale, 0, Width - 1);
             float gripShift = gripAmount * (hairRows[gripY] * hair * edgeWeight[gripX] + legRows[gripY] * legs +
@@ -250,6 +256,24 @@ namespace SuiGuang
                         rowSleeve * sleeveSides[x] - rowWriteX * writeColumns[x];
                     float sampleY = y + rowCurl * (.55f + .45f * rightHand[x]) - gripLift - rowWriteY * writeColumns[x] +
                         rowIcon * iconColumns[x] + rowHandLift * rightHand[x] - rowNod;
+                    if (hasFoodHand && at > foodHandLeft && at < foodHandRight &&
+                        sampleY > foodHandTop && sampleY < foodHandBottom)
+                    {
+                        // Outside this material-space box HandWeight is exactly zero,
+                        // so all four inverse iterations would return the original point.
+                        // Evaluate in material space so a lifted fist does not shear away
+                        // from its sleeve or lose its grip on a mouth-anchored food prop.
+                        float sourceX = at, sourceY = sampleY;
+                        for (int step = 0; step < 4; step++)
+                        {
+                            float weight = FoodEatingMotion.HandWeight(sourceX, sourceY,
+                                foodHandCenterX, foodHandCenterY);
+                            sourceX = at - foodHandX * weight;
+                            sourceY = sampleY - foodHandY * weight;
+                        }
+                        at = sourceX;
+                        sampleY = sourceY;
+                    }
                     if (single)
                     {
                         float sx = at, sy = sampleY;

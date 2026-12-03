@@ -1,0 +1,6 @@
+# Local build and visual verification output
+*.exe
+*.pdb
+*.zip
+artifacts/
+validation/
